@@ -237,8 +237,10 @@ async def offline_sync(data_list: List[schemas.VehicleData], db: Session = Depen
         try:
             result = await _process_vehicle_data(data, db)
             results.append({"vehicle_id": data.vehicle_id, "status": "ok", "segment_id": result.segment_id})
-        except Exception as e:
-            results.append({"vehicle_id": data.vehicle_id, "status": "error", "detail": str(e)})
+        except HTTPException as e:
+            results.append({"vehicle_id": data.vehicle_id, "status": "error", "detail": e.detail})
+        except Exception:
+            results.append({"vehicle_id": data.vehicle_id, "status": "error", "detail": "Processing failed"})
     return {"synced": len(results), "results": results}
 
 @router.get("/routes")

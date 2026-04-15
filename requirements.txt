@@ -12,4 +12,3 @@ scikit-learn
 numpy
 pytest
 pytest-asyncio
-httpx
