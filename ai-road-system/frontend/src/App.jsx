@@ -132,9 +132,9 @@ function MapTab({ mapPoints, complaints }) {
       <div className="tab-header">
         <h2>Live Road Damage Map</h2>
         <div className="legend">
-          <span className="legend-dot" style={{ background: '#22c55e' }} /> Low (&lt;70)
-          <span className="legend-dot" style={{ background: '#f97316' }} /> Moderate (70–150)
-          <span className="legend-dot" style={{ background: '#ef4444' }} /> Critical (&gt;150)
+          <span className="legend-item"><span className="legend-dot" style={{ background: '#22c55e' }} /><strong>Low</strong> (&lt;70)</span>
+          <span className="legend-item"><span className="legend-dot" style={{ background: '#f97316' }} /><strong>Moderate</strong> (70–150)</span>
+          <span className="legend-item"><span className="legend-dot" style={{ background: '#ef4444' }} /><strong>Critical</strong> (&gt;150)</span>
         </div>
       </div>
       <MapContainer center={center} zoom={13} className="leaflet-map">

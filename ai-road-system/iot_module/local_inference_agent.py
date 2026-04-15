@@ -20,8 +20,11 @@ def get_headers():
     return {"Authorization": f"Bearer {API_TOKEN}"}
 
 
+_opencv_warned = False
+
 def capture_frame():
     """Capture frame using OpenCV if available; returns None otherwise."""
+    global _opencv_warned
     try:
         import cv2
         cap = cv2.VideoCapture(0)
@@ -31,7 +34,9 @@ def capture_frame():
             _, buf = cv2.imencode('.jpg', frame)
             return buf.tobytes()
     except ImportError:
-        pass
+        if not _opencv_warned:
+            print("[WARN] OpenCV (cv2) not installed – frame capture disabled. Running in GPS-only mode.")
+            _opencv_warned = True
     return None
 
 

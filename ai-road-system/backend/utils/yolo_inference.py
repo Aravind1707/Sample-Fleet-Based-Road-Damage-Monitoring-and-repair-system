@@ -1,7 +1,9 @@
 import io
+import logging
 from PIL import Image
 from typing import List
 
+logger = logging.getLogger(__name__)
 _model = None
 
 
@@ -12,7 +14,8 @@ def get_model():
             from ultralytics import YOLO
             from ..config import settings
             _model = YOLO(settings.YOLO_MODEL_PATH)
-        except Exception:
+        except Exception as e:
+            logger.warning("YOLO model failed to load (%s). Using mock detections for demo.", e)
             _model = None
     return _model
 
