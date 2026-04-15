@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic[email]
+pydantic-settings
+python-jose[cryptography]
+passlib[bcrypt]
+httpx
+python-multipart
+reportlab
+scikit-learn
+numpy
+pytest
+pytest-asyncio
+httpx
