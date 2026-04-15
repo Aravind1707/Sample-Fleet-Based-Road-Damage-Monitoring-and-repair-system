@@ -3,7 +3,8 @@ import { MapContainer, TileLayer, CircleMarker, Popup, Polyline } from 'react-le
 import axios from 'axios'
 import './style.css'
 
-const API = '/api'
+const rawApiBase = import.meta.env.VITE_API_URL?.trim() || '/api'
+const API = rawApiBase.endsWith('/') ? rawApiBase.slice(0, -1) : rawApiBase
 
 // ── Demo data used as fallback when backend is unavailable ──────────────────
 const DEMO_COMPLAINTS = [
@@ -719,6 +720,17 @@ export default function App() {
 
         {/* Main Content */}
         <main className="main-content">
+          <div className="mobile-tabs" aria-label="Dashboard sections">
+            {tabs.map(t => (
+              <button
+                key={`mobile-${t.id}`}
+                className={`mobile-tab ${activeTab === t.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
           {activeTab === 'map'         && <MapTab mapPoints={mapPoints} complaints={complaints} />}
           {activeTab === 'complaints'  && <ComplaintsTab token={token} complaints={complaints} setComplaints={setComplaints} />}
           {activeTab === 'predictions' && <PredictionsTab token={token} />}

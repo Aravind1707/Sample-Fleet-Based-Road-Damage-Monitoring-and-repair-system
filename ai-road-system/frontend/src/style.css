@@ -2,28 +2,31 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg-base:    #0f172a;
-  --bg-surface: #1e293b;
-  --bg-card:    #263148;
-  --bg-hover:   #2d3c56;
-  --border:     #334155;
-  --text-primary:   #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted:     #64748b;
-  --accent:     #3b82f6;
-  --accent-hover: #2563eb;
-  --success:    #22c55e;
-  --warning:    #f97316;
-  --danger:     #ef4444;
-  --info:       #06b6d4;
+  --bg-base:    #f4f1e7;
+  --bg-surface: #fffdf8;
+  --bg-card:    #f8f3e7;
+  --bg-hover:   #efe5d1;
+  --border:     #d7ccb6;
+  --text-primary:   #1f2a37;
+  --text-secondary: #43505f;
+  --text-muted:     #667789;
+  --accent:     #0f766e;
+  --accent-hover: #115e59;
+  --success:    #15803d;
+  --warning:    #c2410c;
+  --danger:     #b91c1c;
+  --info:       #0369a1;
   --radius:     8px;
-  --shadow:     0 4px 24px rgba(0,0,0,0.35);
+  --shadow:     0 10px 30px rgba(69, 56, 29, 0.14);
 }
 
 html, body, #root {
   height: 100%;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg-base);
+  font-family: 'Space Grotesk', 'Manrope', 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(circle at 2% 0%, rgba(15, 118, 110, 0.18), transparent 45%),
+    radial-gradient(circle at 95% 98%, rgba(194, 65, 12, 0.15), transparent 40%),
+    var(--bg-base);
   color: var(--text-primary);
   font-size: 14px;
   line-height: 1.5;
@@ -40,7 +43,10 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1a2744 50%, #0f1f3a 100%);
+  background:
+    radial-gradient(circle at 15% 10%, rgba(15, 118, 110, 0.24), transparent 36%),
+    radial-gradient(circle at 88% 90%, rgba(194, 65, 12, 0.2), transparent 30%),
+    linear-gradient(140deg, #f6f1e4 0%, #f5ead5 45%, #efe8d8 100%);
 }
 
 .login-card {
@@ -51,6 +57,12 @@ html, body, #root {
   width: 100%;
   max-width: 400px;
   box-shadow: var(--shadow);
+  animation: card-rise 420ms ease-out;
+}
+
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .login-logo {
@@ -278,7 +290,11 @@ button { cursor: pointer; font-family: inherit; border: none; outline: none; tra
 }
 
 .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
-.nav-item.active { background: rgba(59,130,246,0.12); color: #60a5fa; border-left-color: var(--accent); }
+.nav-item.active { background: rgba(15,118,110,0.12); color: var(--accent); border-left-color: var(--accent); }
+
+.mobile-tabs {
+  display: none;
+}
 
 .sidebar-stats {
   margin-top: auto;
@@ -427,8 +443,8 @@ button { cursor: pointer; font-family: inherit; border: none; outline: none; tra
 .details-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 
 code {
-  background: rgba(59,130,246,0.12);
-  color: #93c5fd;
+  background: rgba(15,118,110,0.12);
+  color: #0f766e;
   padding: 2px 6px;
   border-radius: 4px;
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
@@ -507,14 +523,13 @@ code {
 
 .result-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .result-value { font-size: 0.93rem; color: var(--text-primary); font-weight: 500; }
-.result-highlight { font-size: 1.3rem; font-weight: 800; color: #60a5fa; }
+.result-highlight { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
 .result-full { grid-column: 1 / -1; }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .sidebar { width: 56px; }
   .nav-item { padding: 12px; text-align: center; font-size: 1.1rem; }
-  .nav-item span { display: none; }
   .sidebar-stats { display: none; }
   .form-grid, .form-grid-2 { grid-template-columns: 1fr; }
   .prediction-cards { grid-template-columns: 1fr 1fr; }
@@ -525,6 +540,29 @@ code {
 
 @media (max-width: 480px) {
   .sidebar { display: none; }
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(64px, 1fr));
+    gap: 6px;
+    padding: 10px 12px 0;
+  }
+  .mobile-tab {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border-radius: 7px;
+    padding: 8px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-tab.active {
+    background: rgba(15, 118, 110, 0.14);
+    border-color: rgba(15, 118, 110, 0.5);
+    color: #0f766e;
+  }
   .prediction-cards { grid-template-columns: 1fr; }
   .result-grid { grid-template-columns: 1fr; }
 }
