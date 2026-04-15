@@ -5,6 +5,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 DATASETS = {
+    # Placeholder URLs — replace with actual dataset download links before use
     "rdd2022": "https://example.com/rdd2022.zip",
     "cracktree200": "https://example.com/cracktree200.zip",
 }
