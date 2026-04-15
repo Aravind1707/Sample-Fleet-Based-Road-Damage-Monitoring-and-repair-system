@@ -1,5 +1,5 @@
 from fpdf import FPDF
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def generate_complaint_pdf(
@@ -18,7 +18,7 @@ def generate_complaint_pdf(
     pdf.cell(0, 8, f"Segment: {segment_id}", ln=True)
     pdf.cell(0, 8, f"Damage Score: {damage_score:.2f}", ln=True)
     pdf.cell(0, 8, f"Priority: {priority}", ln=True)
-    pdf.cell(0, 8, f"Generated: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}", ln=True)
+    pdf.cell(0, 8, f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}", ln=True)
     pdf.ln(10)
     pdf.multi_cell(
         0,

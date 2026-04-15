@@ -3,7 +3,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List
-from datetime import datetime
+from datetime import datetime, timezone
 from ..database import get_db
 from ..models import Vehicle, GPSData, Route, RoutePoint, DamageData, Segment, Complaint, Road
 from ..schemas import (
@@ -51,7 +51,7 @@ def upload_data(
         .order_by(Route.id.desc())
         .first()
     )
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     need_new_route = True
     if last_route:
         last_point = (
@@ -223,7 +223,7 @@ def update_complaint(
         raise HTTPException(status_code=404, detail="Complaint not found")
     c.status = update.status
     if update.status == "resolved":
-        c.resolved_at = datetime.utcnow()
+        c.resolved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(c)
     return c

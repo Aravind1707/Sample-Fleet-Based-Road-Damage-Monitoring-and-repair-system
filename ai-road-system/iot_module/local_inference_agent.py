@@ -4,7 +4,7 @@ import time
 import json
 import os
 import requests
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
@@ -74,7 +74,7 @@ def push_reading(lat: float, lon: float, severity: float, vibration: float):
 
 def cache_reading(lat: float, lon: float, severity: float, vibration: float):
     """Persist a reading to disk when offline."""
-    fname = CACHE_DIR / f"{datetime.utcnow().isoformat()}.json"
+    fname = CACHE_DIR / f"{datetime.now(timezone.utc).isoformat()}.json"
     with open(fname, "w") as f:
         json.dump(
             {
