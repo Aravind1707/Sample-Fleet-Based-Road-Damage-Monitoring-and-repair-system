@@ -397,6 +397,74 @@ button { cursor: pointer; font-family: inherit; border: none; outline: none; tra
 
 .popup { font-size: 0.87rem; line-height: 1.6; }
 
+.map-search-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.map-search-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.map-search-card h3 {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+
+.map-search-result {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.map-search-result.list {
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.road-match {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.road-match-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+  padding: 8px;
+}
+
+.road-match-btn:hover {
+  background: var(--bg-hover);
+}
+
+.road-match:last-child {
+  border-bottom: none;
+}
+
+.search-pin-icon {
+  font-size: 24px;
+  line-height: 24px;
+  text-align: center;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+}
+
 /* ── Table ────────────────────────────────────────────────────────────────── */
 .table-wrapper {
   background: var(--bg-surface);
@@ -534,6 +602,7 @@ code {
   .form-grid, .form-grid-2 { grid-template-columns: 1fr; }
   .prediction-cards { grid-template-columns: 1fr 1fr; }
   .map-stats { flex-direction: column; }
+  .map-search-grid { grid-template-columns: 1fr; }
   .header-sub { display: none; }
   .tab-content { padding: 14px 16px; }
 }

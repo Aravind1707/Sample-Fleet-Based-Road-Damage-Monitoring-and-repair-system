@@ -104,3 +104,47 @@ class InferenceResult(BaseModel):
     detections: List[dict]
     damage_detected: bool
     count: int
+
+
+class RoadOverlayOut(BaseModel):
+    road_name: str
+    score: float
+    severity: str
+    points: List[List[float]]
+
+
+class RoadLookupOut(BaseModel):
+    road_name: str
+    area: str
+    city: str
+    lat: float
+    lon: float
+    segment_id: Optional[str] = None
+    score: Optional[float] = None
+    severity: Optional[str] = None
+
+
+class RoadSearchResultOut(BaseModel):
+    road_name: str
+    area: str
+    city: str
+    lat: float
+    lon: float
+    segment_id: Optional[str] = None
+    score: Optional[float] = None
+    severity: Optional[str] = None
+
+
+class DamagePointOut(BaseModel):
+    id: int
+    vehicle_id: str
+    segment_id: str
+    road_name: str
+    area: str
+    city: str
+    lat: float
+    lon: float
+    score: float
+    severity: str
+    complaint_status: Optional[str] = None
+    timestamp: datetime

@@ -8,6 +8,11 @@ ROAD_TYPE_WEIGHTS = {
 }
 
 
+def _normalize_severity(severity: float) -> float:
+    value = max(0.0, float(severity))
+    return value * 100.0 if value <= 1.0 else value
+
+
 def calculate_rdi(
     severity: float,
     length: float,
@@ -15,8 +20,9 @@ def calculate_rdi(
     traffic_density: float,
     road_type: str,
 ) -> float:
+    normalized_severity = _normalize_severity(severity)
     vibration_factor = 1.0 + (vibration / 10.0)
     density_factor = 1.0 + (traffic_density * 0.5)
     road_type_weight = ROAD_TYPE_WEIGHTS.get(road_type, 1.0)
-    rdi = severity * length * vibration_factor * density_factor * road_type_weight
+    rdi = normalized_severity * length * vibration_factor * density_factor * road_type_weight
     return round(rdi, 4)

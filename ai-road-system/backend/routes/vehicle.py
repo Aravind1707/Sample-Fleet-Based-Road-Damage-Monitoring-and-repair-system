@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List
 from datetime import datetime, timezone
+from collections import defaultdict
 from ..database import get_db
 from ..models import Vehicle, GPSData, Route, RoutePoint, DamageData, Segment, Complaint, Road
 from ..schemas import (
@@ -15,6 +16,10 @@ from ..schemas import (
     RoutePointOut,
     PredictionOut,
     InferenceResult,
+    RoadOverlayOut,
+    RoadLookupOut,
+    RoadSearchResultOut,
+    DamagePointOut,
 )
 from ..routes.deps import require_role
 from ..utils import damage, decision
@@ -25,6 +30,197 @@ from ..utils import lstm_trend, yolo_inference, gis, emailer, gov_api, report
 from ..utils.audit import log_event
 
 router = APIRouter(prefix="/vehicle", tags=["vehicle"])
+
+
+def _uploaded_severity_label(severity: float) -> str:
+    value = max(0.0, float(severity))
+    if value <= 1.0:
+        value *= 100.0
+    if value >= 80.0:
+        return "Critical"
+    if value >= 50.0:
+        return "Moderate"
+    return "Low"
+
+
+@router.get("/damage-points", response_model=List[DamagePointOut])
+def get_damage_points(
+    limit: int = Query(300, ge=1, le=1000),
+    db: Session = Depends(get_db),
+    _=Depends(require_role(["admin", "manager", "vehicle"])),
+):
+    rows = (
+        db.query(DamageData, Segment, Road, Complaint)
+        .outerjoin(Segment, Segment.segment_id == DamageData.segment_id)
+        .outerjoin(Road, Road.road_id == Segment.road_id)
+        .outerjoin(Complaint, Complaint.segment_id == DamageData.segment_id)
+        .order_by(DamageData.timestamp.desc())
+        .limit(limit)
+        .all()
+    )
+
+    points: List[DamagePointOut] = []
+    seen = set()
+    for dmg, segment, road, complaint in rows:
+        key = f"{dmg.segment_id}:{round(float(dmg.lat), 5)}:{round(float(dmg.lon), 5)}"
+        if key in seen:
+            continue
+        seen.add(key)
+
+        details = gis.reverse_geocode_details(float(dmg.lat), float(dmg.lon))
+        score = float(segment.damage_score if segment else dmg.rdi_score or 0.0)
+        severity = decision.classify_segment(score)[0]
+
+        points.append(
+            DamagePointOut(
+                id=dmg.id,
+                vehicle_id=dmg.vehicle_id,
+                segment_id=dmg.segment_id,
+                road_name=(road.road_name if road and road.road_name else details.get("road", "Unknown Road")),
+                area=details.get("area", "Unknown Area"),
+                city=details.get("city", "Unknown City"),
+                lat=float(dmg.lat),
+                lon=float(dmg.lon),
+                score=score,
+                severity=severity,
+                complaint_status=complaint.status if complaint else None,
+                timestamp=dmg.timestamp,
+            )
+        )
+
+    return points
+
+
+@router.get("/roads/overlay", response_model=List[RoadOverlayOut])
+def get_road_overlay(
+    db: Session = Depends(get_db),
+    _=Depends(require_role(["admin", "manager", "vehicle"])),
+):
+    rows = (
+        db.query(Road.road_name, DamageData.lat, DamageData.lon, Segment.damage_score, DamageData.timestamp)
+        .join(Segment, Segment.segment_id == DamageData.segment_id)
+        .join(Road, Road.road_id == Segment.road_id)
+        .order_by(Road.road_name.asc(), DamageData.timestamp.asc())
+        .all()
+    )
+
+    grouped = defaultdict(lambda: {"points": [], "score": 0.0})
+    for road_name, lat, lon, damage_score, _timestamp in rows:
+        if not road_name:
+            continue
+        grouped[road_name]["points"].append([lat, lon])
+        grouped[road_name]["score"] = max(grouped[road_name]["score"], float(damage_score or 0.0))
+
+    overlays: List[RoadOverlayOut] = []
+    for road_name, road_data in grouped.items():
+        points = road_data["points"]
+        if len(points) < 2:
+            continue
+        score = round(road_data["score"], 4)
+        severity, _action = decision.classify_segment(score)
+        overlays.append(
+            RoadOverlayOut(
+                road_name=road_name,
+                score=score,
+                severity=severity,
+                points=points,
+            )
+        )
+
+    overlays.sort(key=lambda item: item.score, reverse=True)
+    return overlays
+
+
+@router.get("/roads/lookup", response_model=RoadLookupOut)
+def lookup_road_by_coordinates(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    db: Session = Depends(get_db),
+    _=Depends(require_role(["admin", "manager", "vehicle"])),
+):
+    details = gis.reverse_geocode_details(lat, lon)
+    segment_id = seg_utils.get_segment_id(lat, lon)
+    segment = db.query(Segment).filter(Segment.segment_id == segment_id).first()
+    score = float(segment.damage_score) if segment else None
+    severity = decision.classify_segment(score)[0] if score is not None else None
+
+    return RoadLookupOut(
+        road_name=details.get("road", "Unknown Road"),
+        area=details.get("area", "Unknown Area"),
+        city=details.get("city", "Unknown City"),
+        lat=lat,
+        lon=lon,
+        segment_id=segment_id,
+        score=score,
+        severity=severity,
+    )
+
+
+@router.get("/roads/search", response_model=List[RoadSearchResultOut])
+def search_roads_by_name(
+    road_name: str = Query(..., min_length=2),
+    area: str = Query(""),
+    city: str = Query(""),
+    limit: int = Query(25, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _=Depends(require_role(["admin", "manager", "vehicle"])),
+):
+    name_filter = road_name.strip().lower()
+    area_filter = area.strip().lower()
+    city_filter = city.strip().lower()
+
+    rows = (
+        db.query(DamageData.lat, DamageData.lon, DamageData.segment_id, Segment.damage_score, Road.road_name)
+        .outerjoin(Segment, Segment.segment_id == DamageData.segment_id)
+        .outerjoin(Road, Road.road_id == Segment.road_id)
+        .order_by(DamageData.timestamp.desc())
+        .limit(500)
+        .all()
+    )
+
+    if not rows:
+        return []
+
+    dedup = set()
+    results: List[RoadSearchResultOut] = []
+    for lat, lon, segment_id, damage_score, db_road_name in rows:
+        key = f"{round(float(lat), 5)}_{round(float(lon), 5)}"
+        if key in dedup:
+            continue
+
+        details = gis.reverse_geocode_details(float(lat), float(lon))
+        resolved_road_name = db_road_name or details.get("road", "Unknown Road")
+        if name_filter not in resolved_road_name.lower():
+            continue
+
+        area_name = details.get("area", "Unknown Area")
+        city_name = details.get("city", "Unknown City")
+
+        if area_filter and area_filter not in area_name.lower():
+            continue
+        if city_filter and city_filter not in city_name.lower():
+            continue
+
+        score = float(damage_score or 0.0)
+        severity = decision.classify_segment(score)[0]
+        results.append(
+            RoadSearchResultOut(
+                road_name=resolved_road_name,
+                area=area_name,
+                city=city_name,
+                lat=float(lat),
+                lon=float(lon),
+                segment_id=segment_id,
+                score=score,
+                severity=severity,
+            )
+        )
+        dedup.add(key)
+
+        if len(results) >= limit:
+            break
+
+    return results
 
 
 @router.post("/upload", response_model=VehicleUploadResponse)
@@ -128,23 +324,31 @@ def upload_data(
 
     # Classify and decide action
     severity_label, action = decision.classify_segment(segment.damage_score)
+    uploaded_severity_label = _uploaded_severity_label(data.severity)
 
-    # Auto-complaint for critical segments
-    if severity_label == "Critical":
+    # Auto-complaint for Moderate and Critical segments
+    if severity_label in {"Moderate", "Critical"}:
         existing = (
             db.query(Complaint)
             .filter(Complaint.segment_id == segment_id, Complaint.status == "open")
             .first()
         )
         if not existing:
+            priority = "High" if severity_label == "Critical" else "Medium"
             complaint = Complaint(
                 segment_id=segment_id,
                 damage_score=segment.damage_score,
-                priority="High",
+                priority=priority,
                 status="open",
             )
             db.add(complaint)
             db.commit()
+            log_event(
+                db,
+                "complaint_created",
+                data.vehicle_id,
+                f"segment={segment_id} uploaded_severity={uploaded_severity_label} segment_severity={severity_label} score={segment.damage_score:.3f} priority={priority}",
+            )
             emailer.send_alert_email(segment_id, segment.damage_score, road_name)
             gov_api.notify_gov_portal(segment_id, segment.damage_score, data.lat, data.lon)
 
@@ -162,7 +366,7 @@ def upload_data(
         db,
         "upload",
         data.vehicle_id,
-        f"segment={segment_id} rdi={rdi:.3f} severity={severity_label}",
+        f"segment={segment_id} uploaded_severity={uploaded_severity_label} segment_severity={severity_label} rdi={rdi:.3f}",
     )
 
     return VehicleUploadResponse(
